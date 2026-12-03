@@ -74,12 +74,6 @@ class ShowErrorActivity : AppCompatActivity() {
     }
 
     private fun onClickedShare() {
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            putExtra(Intent.EXTRA_SUBJECT, createErrorTitle())
-            putExtra(Intent.EXTRA_TEXT, binding.textViewError.text)
-            type = "text/plain"
-        }
-
-        startActivity(intent)
+        startActivity(IntentUtil.createSendTextIntent(binding.textViewError.text, createErrorTitle()))
     }
 }

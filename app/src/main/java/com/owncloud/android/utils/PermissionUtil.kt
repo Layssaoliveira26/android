@@ -15,6 +15,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
+import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.Settings
@@ -131,6 +132,10 @@ object PermissionUtil {
                 .findFragmentByTag(PERMISSION_CHOICE_DIALOG_TAG) as? StoragePermissionDialogFragment
             )
             ?.dismissAllowingStateLoss()
+    }
+
+    fun getAppDetailsSettingsIntent(context: Context) = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+        data = Uri.fromParts("package", context.packageName, null)
     }
 
     @RequiresApi(Build.VERSION_CODES.R)

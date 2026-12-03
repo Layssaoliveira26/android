@@ -7,9 +7,7 @@
 
 package com.nextcloud.client.jobs.upload
 
-import android.app.Notification
 import android.content.Context
-import androidx.core.app.NotificationCompat
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
@@ -23,12 +21,9 @@ import com.nextcloud.client.jobs.upload.FileUploadWorker.Companion.SHOW_SAME_FIL
 import com.nextcloud.client.jobs.utils.UploadErrorNotificationManager
 import com.nextcloud.client.network.ConnectivityService
 import com.nextcloud.client.preferences.AppPreferences
-import com.nextcloud.utils.ForegroundServiceHelper
 import com.nextcloud.utils.extensions.getPercent
 import com.nextcloud.utils.extensions.updateStatus
-import com.owncloud.android.R
 import com.owncloud.android.datamodel.FileDataStorageManager
-import com.owncloud.android.datamodel.ForegroundServiceType
 import com.owncloud.android.datamodel.ThumbnailsCacheManager
 import com.owncloud.android.datamodel.UploadsStorageManager
 import com.owncloud.android.db.OCUpload
@@ -41,7 +36,6 @@ import com.owncloud.android.lib.common.operations.RemoteOperationResult.ResultCo
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.operations.UploadFileOperation
 import com.owncloud.android.operations.albums.CopyFileToAlbumOperation
-import com.owncloud.android.ui.notifications.NotificationUtils
 import com.owncloud.android.utils.theme.ViewThemeUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -77,7 +71,6 @@ class AlbumFileUploadWorker(
         const val UPLOAD_IDS = "uploads_ids"
         const val CURRENT_BATCH_INDEX = "batch_index"
         const val TOTAL_UPLOAD_SIZE = "total_upload_size"
-        private const val BATCH_SIZE = 100
 
         private val activeOperations = ConcurrentHashMap<Long, UploadFileOperation>()
 
@@ -148,48 +141,14 @@ class AlbumFileUploadWorker(
 
     private suspend fun trySetForeground() {
         try {
-            val notificationTitle = notificationManager.currentOperationTitle
-                ?: context.getString(R.string.foreground_service_upload)
-            val notification = createNotification(notificationTitle)
-            updateForegroundInfo(notification)
+            setForeground(notificationManager.getUploadForegroundInfo())
         } catch (e: Exception) {
             // Continue without foreground service - uploads will still work
             Log_OC.w(TAG, "Could not set foreground service: ${e.message}")
         }
     }
 
-    override suspend fun getForegroundInfo(): ForegroundInfo {
-        val notificationTitle = notificationManager.currentOperationTitle
-            ?: context.getString(R.string.foreground_service_upload)
-        val notification = createNotification(notificationTitle)
-
-        return ForegroundServiceHelper.createWorkerForegroundInfo(
-            notificationId,
-            notification,
-            ForegroundServiceType.DataSync
-        )
-    }
-
-    private suspend fun updateForegroundInfo(notification: Notification) {
-        val foregroundInfo = ForegroundServiceHelper.createWorkerForegroundInfo(
-            notificationId,
-            notification,
-            ForegroundServiceType.DataSync
-        )
-        setForeground(foregroundInfo)
-    }
-
-    private fun createNotification(title: String): Notification =
-        NotificationCompat.Builder(context, NotificationUtils.NOTIFICATION_CHANNEL_UPLOAD)
-            .setContentTitle(title)
-            .setSmallIcon(R.drawable.uploads)
-            .setOngoing(true)
-            .setSound(null)
-            .setVibrate(null)
-            .setOnlyAlertOnce(true)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
-            .setSilent(true)
-            .build()
+    override suspend fun getForegroundInfo(): ForegroundInfo = notificationManager.getUploadForegroundInfo()
 
     @Suppress("LongMethod", "DEPRECATION")
     private suspend fun uploadFiles(): Result = withContext(Dispatchers.IO) {
@@ -277,31 +236,16 @@ class AlbumFileUploadWorker(
                 return@withContext Result.failure()
             }
 
-            sendUploadFinishEvent(totalUploadSize, currentUploadIndex, operation, result)
+            fileUploadEventBroadcaster.sendBatchedUploadCompleted(
+                operation,
+                result,
+                context,
+                currentUploadIndex,
+                totalUploadSize
+            )
         }
 
         return@withContext Result.success()
-    }
-
-    private fun sendUploadFinishEvent(
-        totalUploadSize: Int,
-        currentUploadIndex: Int,
-        operation: UploadFileOperation,
-        result: RemoteOperationResult<*>
-    ) {
-        val isLastUpload = currentUploadIndex == totalUploadSize
-
-        val shouldBroadcast =
-            (currentUploadIndex % BATCH_SIZE == 0 && totalUploadSize > BATCH_SIZE) ||
-                isLastUpload
-
-        if (shouldBroadcast) {
-            fileUploadEventBroadcaster.sendUploadCompleted(
-                operation,
-                result,
-                context
-            )
-        }
     }
 
     private fun canExitEarly(): Boolean {

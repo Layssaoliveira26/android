@@ -13,18 +13,15 @@ import android.text.TextUtils;
 
 import com.owncloud.android.datamodel.FileDataStorageManager;
 import com.owncloud.android.lib.common.OwnCloudClient;
-import com.owncloud.android.lib.common.operations.RemoteOperation;
 import com.owncloud.android.lib.common.operations.RemoteOperationResult;
 import com.owncloud.android.lib.resources.files.FileUtils;
-import com.owncloud.android.lib.resources.shares.GetShareRemoteOperation;
 import com.owncloud.android.lib.resources.shares.OCShare;
 import com.owncloud.android.lib.resources.shares.UpdateShareRemoteOperation;
-import com.owncloud.android.operations.common.SyncOperation;
 
 /**
  * Updates an existing private share for a given file.
  */
-public class UpdateSharePermissionsOperation extends SyncOperation {
+public class UpdateSharePermissionsOperation extends UpdateShareOperation {
 
     private final long shareId;
     private int permissions;
@@ -58,27 +55,19 @@ public class UpdateSharePermissionsOperation extends SyncOperation {
 
         path = share.getPath();
 
-        // Update remote share with password
-        UpdateShareRemoteOperation updateOp = new UpdateShareRemoteOperation(share.getRemoteId());
+        return updateRemoteShare(client, share);
+    }
+
+    @Override
+    protected void configureUpdate(UpdateShareRemoteOperation updateOp) {
         updateOp.setPassword(password);
         updateOp.setPermissions(permissions);
         updateOp.setExpirationDate(expirationDateInMillis);
-        RemoteOperationResult result = updateOp.execute(client);
-
-        if (result.isSuccess()) {
-            RemoteOperation getShareOp = new GetShareRemoteOperation(share.getRemoteId());
-            result = getShareOp.execute(client);
-            if (result.isSuccess()) {
-                share = (OCShare) result.getData().get(0);
-                // TODO check permissions are being saved
-                updateData(share);
-            }
-        }
-
-        return result;
     }
 
-    private void updateData(OCShare share) {
+    @Override
+    protected void onShareUpdated(OCShare share) {
+        // TODO check permissions are being saved
         // Update DB with the response
         share.setPath(path);   // TODO - check if may be moved to UpdateRemoteShareOperation
         share.setFolder(path.endsWith(FileUtils.PATH_SEPARATOR));

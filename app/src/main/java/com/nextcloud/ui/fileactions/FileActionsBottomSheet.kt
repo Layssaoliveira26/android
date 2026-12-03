@@ -33,12 +33,15 @@ import com.nextcloud.android.lib.resources.clientintegration.Endpoint
 import com.nextcloud.client.account.CurrentAccountProvider
 import com.nextcloud.client.di.Injectable
 import com.nextcloud.client.di.ViewModelFactory
+import com.nextcloud.ui.ActionBottomSheetResult
 import com.nextcloud.utils.SnackbarUtil
 import com.nextcloud.utils.avatar.AvatarGenerationListener
 import com.nextcloud.utils.avatar.AvatarGenerator
+import com.nextcloud.utils.extensions.showFileThumbnail
+import com.nextcloud.utils.extensions.showHeaderOrLoading
+import com.nextcloud.utils.extensions.showMultipleFilesThumbnail
 import com.nextcloud.utils.text.DisplayTextFormatter
 import com.nextcloud.utils.text.SpanFormatter
-import com.nextcloud.utils.thumbnail.ThumbnailArguments
 import com.owncloud.android.R
 import com.owncloud.android.databinding.FileActionsBottomSheetBinding
 import com.owncloud.android.databinding.FileActionsBottomSheetItemBinding
@@ -149,20 +152,11 @@ class FileActionsBottomSheet :
     }
 
     private fun loadFileThumbnail(titleFile: OCFile?) {
-        titleFile?.let {
-            thumbnailGenerator.setThumbnail(
-                it,
-                binding.thumbnailLayout.thumbnail,
-                ThumbnailArguments.withShimmer(binding.thumbnailLayout.thumbnailShimmer)
-            )
-        }
+        titleFile?.let { binding.showFileThumbnail(it, thumbnailGenerator) }
     }
 
     private fun setMultipleFilesThumbnail() {
-        context?.let {
-            val drawable = viewThemeUtils.platform.tintDrawable(it, R.drawable.file_multiple, ColorRole.PRIMARY)
-            binding.thumbnailLayout.thumbnail.setImageDrawable(drawable)
-        }
+        context?.let { binding.showMultipleFilesThumbnail(it, viewThemeUtils) }
     }
 
     override fun onDestroyView() {
@@ -183,24 +177,12 @@ class FileActionsBottomSheet :
         lifecycleOwner: LifecycleOwner,
         listener: ResultListener
     ): FileActionsBottomSheet {
-        fragmentManager.setFragmentResultListener(REQUEST_KEY, lifecycleOwner) { _, result ->
-            @IdRes val actionId = result.getInt(RESULT_KEY_ACTION_ID, -1)
-            if (actionId != -1) {
-                listener.onResult(actionId)
-            }
-        }
+        ActionBottomSheetResult.listen(fragmentManager, lifecycleOwner, listener::onResult)
         return this
     }
 
     private fun toggleLoadingOrContent(state: FileActionsViewModel.UiState) {
-        if (state is FileActionsViewModel.UiState.Loading) {
-            binding.bottomSheetLoading.isVisible = true
-            binding.bottomSheetHeader.isVisible = false
-            viewThemeUtils.platform.colorCircularProgressBar(binding.bottomSheetLoading, ColorRole.PRIMARY)
-        } else {
-            binding.bottomSheetLoading.isVisible = false
-            binding.bottomSheetHeader.isVisible = true
-        }
+        binding.showHeaderOrLoading(state is FileActionsViewModel.UiState.Loading, viewThemeUtils)
     }
 
     private fun displayActions(file: OCFile?, actions: List<FileAction>) {
@@ -322,8 +304,7 @@ class FileActionsBottomSheet :
             dismiss()
         }
 
-        fragmentManager.setFragmentResult(REQUEST_KEY, bundleOf(RESULT_KEY_ACTION_ID to id))
-        fragmentManager.clearFragmentResultListener(REQUEST_KEY)
+        ActionBottomSheetResult.deliver(fragmentManager, id)
 
         if (isFavoriteToggle) {
             val delay = resources.getInteger(android.R.integer.config_mediumAnimTime).toLong()
@@ -332,9 +313,6 @@ class FileActionsBottomSheet :
     }
 
     companion object {
-        private const val REQUEST_KEY = "REQUEST_KEY_ACTION"
-        private const val RESULT_KEY_ACTION_ID = "RESULT_KEY_ACTION_ID"
-
         @JvmStatic
         @JvmOverloads
         fun newInstance(

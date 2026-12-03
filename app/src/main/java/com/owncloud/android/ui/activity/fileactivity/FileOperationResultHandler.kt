@@ -6,8 +6,8 @@
  */
 package com.owncloud.android.ui.activity.fileactivity
 
-import android.accounts.AuthenticatorException
 import com.nextcloud.utils.SnackbarUtil
+import com.nextcloud.utils.extensions.isAuthenticationError
 import com.owncloud.android.lib.common.operations.RemoteOperation
 import com.owncloud.android.lib.common.operations.RemoteOperationResult
 import com.owncloud.android.lib.common.operations.RemoteOperationResult.ResultCode
@@ -37,7 +37,7 @@ class FileOperationResultHandler(private val activity: FileActivity) {
     }
 
     private fun RemoteOperationResult<*>.isAuthenticationFailure(): Boolean =
-        !isSuccess && (code == ResultCode.UNAUTHORIZED || (isException && exception is AuthenticatorException))
+        !isSuccess && isAuthenticationError()
 
     private fun onAuthenticationFailure(operation: RemoteOperation<*>?, result: RemoteOperationResult<*>) {
         activity.requestCredentialsUpdate()

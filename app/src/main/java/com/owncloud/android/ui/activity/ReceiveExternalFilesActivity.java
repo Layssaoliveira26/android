@@ -17,7 +17,6 @@ package com.owncloud.android.ui.activity;
 
 import android.accounts.Account;
 import android.accounts.AccountManager;
-import android.accounts.AuthenticatorException;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.BroadcastReceiver;
@@ -1273,11 +1272,7 @@ public class ReceiveExternalFilesActivity extends FileActivity
                     }
 
                     if (RefreshFolderOperation.EVENT_SINGLE_FOLDER_CONTENTS_SYNCED.equals(event) && syncResult != null && !syncResult.isSuccess()) {
-                        if (syncResult.getCode() == ResultCode.UNAUTHORIZED || (syncResult.isException() && syncResult.getException() instanceof AuthenticatorException)) {
-                            requestCredentialsUpdate();
-                        } else if (ResultCode.SSL_RECOVERABLE_PEER_UNVERIFIED == syncResult.getCode()) {
-                            showUntrustedCertDialog(syncResult);
-                        }
+                        handleCredentialsOrCertificateError(syncResult);
                     }
                 }
             } catch (RuntimeException e) {

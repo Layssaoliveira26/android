@@ -7,6 +7,7 @@
 
 package com.nextcloud.utils.extensions
 
+import android.accounts.AuthenticatorException
 import com.owncloud.android.MainApp
 import com.owncloud.android.R
 import com.owncloud.android.lib.common.operations.RemoteOperation
@@ -19,6 +20,13 @@ fun Pair<RemoteOperationResult<*>?, RemoteOperation<*>?>?.getErrorMessage(): Str
     val operation = this.second ?: return MainApp.string(R.string.unexpected_error_occurred)
     return ErrorMessageAdapter.getErrorCauseMessage(result, operation, MainApp.getAppContext().resources)
 }
+
+/**
+ * True when the server rejected the credentials or the account could not be authenticated locally,
+ * i.e. when the user has to update the credentials of the account.
+ */
+fun RemoteOperationResult<*>.isAuthenticationError(): Boolean =
+    code == ResultCode.UNAUTHORIZED || (isException && exception is AuthenticatorException)
 
 fun ResultCode.isFileSpecificError(): Boolean {
     val generalErrorCodes = listOf(

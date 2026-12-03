@@ -6,7 +6,6 @@
  */
 package com.nextcloud.client.etm.pages
 
-import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.Menu
@@ -15,6 +14,7 @@ import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import com.nextcloud.client.etm.EtmBaseFragment
+import com.nextcloud.client.utils.IntentUtil
 import com.owncloud.android.R
 import com.owncloud.android.databinding.FragmentEtmPreferencesBinding
 
@@ -55,11 +55,7 @@ class EtmPreferencesFragment : EtmBaseFragment() {
     }
 
     private fun onClickedShare() {
-        val intent = Intent(Intent.ACTION_SEND)
-        intent.putExtra(Intent.EXTRA_SUBJECT, "Nextcloud preferences")
-        intent.putExtra(Intent.EXTRA_TEXT, binding.etmPreferencesText.text)
-        intent.type = "text/plain"
-        startActivity(intent)
+        startActivity(IntentUtil.createSendTextIntent(binding.etmPreferencesText.text, "Nextcloud preferences"))
     }
 
     override fun onDestroyView() {

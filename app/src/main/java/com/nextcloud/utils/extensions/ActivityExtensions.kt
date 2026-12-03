@@ -11,6 +11,7 @@ import android.app.Activity
 import android.content.Intent
 import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
+import com.nextcloud.client.utils.IntentUtil
 
 fun AppCompatActivity.isDialogFragmentReady(fragment: Fragment): Boolean = isActive() && !fragment.isStateSaved
 
@@ -21,11 +22,7 @@ fun AppCompatActivity.fragments(): List<Fragment> = supportFragmentManager.fragm
 fun AppCompatActivity.lastFragment(): Fragment? = supportFragmentManager.fragments.lastOrNull { it.isVisible }
 
 fun Activity.showShareIntent(text: String?) {
-    val sendIntent = Intent(Intent.ACTION_SEND).apply {
-        putExtra(Intent.EXTRA_TEXT, text)
-        type = "text/plain"
-    }
-
+    val sendIntent = IntentUtil.createSendTextIntent(text)
     val shareIntent = Intent.createChooser(sendIntent, null)
     startActivity(shareIntent)
 }

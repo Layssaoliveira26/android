@@ -6,7 +6,6 @@
  */
 package com.nextcloud.client.etm.pages
 
-import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.Menu
@@ -15,6 +14,7 @@ import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import com.nextcloud.client.etm.EtmBaseFragment
+import com.nextcloud.client.utils.IntentUtil
 import com.owncloud.android.R
 import com.owncloud.android.databinding.FragmentEtmAccountsBinding
 
@@ -60,11 +60,7 @@ class EtmAccountsFragment : EtmBaseFragment() {
     }
 
     private fun onClickedShare() {
-        val intent = Intent(Intent.ACTION_SEND)
-        intent.putExtra(Intent.EXTRA_SUBJECT, "Nextcloud accounts information")
-        intent.putExtra(Intent.EXTRA_TEXT, binding.etmAccountsText.text)
-        intent.type = "text/plain"
-        startActivity(intent)
+        startActivity(IntentUtil.createSendTextIntent(binding.etmAccountsText.text, "Nextcloud accounts information"))
     }
 
     override fun onDestroyView() {

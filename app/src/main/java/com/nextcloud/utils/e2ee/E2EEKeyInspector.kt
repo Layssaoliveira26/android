@@ -11,6 +11,7 @@ import android.content.Context
 import com.google.gson.reflect.TypeToken
 import com.nextcloud.client.account.User
 import com.nextcloud.client.account.UserAccountManager
+import com.nextcloud.utils.extensions.hasEndToEndEncryptionKeys
 import com.owncloud.android.datamodel.ArbitraryDataProvider
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
@@ -45,9 +46,7 @@ class E2EEKeyInspector @Inject constructor(
         private const val TAG = "E2EEKeyInspector"
     }
 
-    fun isLocalKeysAbsent(): Boolean =
-        arbitraryDataProvider.getValue(accountManager.user, EncryptionUtils.PRIVATE_KEY).isEmpty() ||
-            arbitraryDataProvider.getValue(accountManager.user, EncryptionUtils.CERTIFICATE).isEmpty()
+    fun isLocalKeysAbsent(): Boolean = !arbitraryDataProvider.hasEndToEndEncryptionKeys(accountManager.user)
 
     suspend fun fetchCapabilities(): Boolean = withContext(Dispatchers.IO) {
         val result = GetCapabilitiesOperation(storageManager).execute(context).isSuccess

@@ -7,9 +7,11 @@
  */
 package com.nextcloud.client.jobs.upload
 
+import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
 import androidx.core.app.NotificationCompat
+import androidx.work.ForegroundInfo
 import com.nextcloud.client.jobs.notification.WorkerNotificationManager
 import com.nextcloud.utils.numberFormatter.NumberFormatter
 import com.owncloud.android.R
@@ -25,6 +27,26 @@ class UploadNotificationManager(private val context: Context, viewThemeUtils: Vi
         tickerId = R.string.foreground_service_upload,
         channelId = NotificationUtils.NOTIFICATION_CHANNEL_UPLOAD
     ) {
+
+    /**
+     * Foreground info shown while an upload worker runs, titled with the current operation when one is known.
+     */
+    fun getUploadForegroundInfo(): ForegroundInfo {
+        val title = currentOperationTitle ?: context.getString(R.string.foreground_service_upload)
+        return getForegroundInfo(createUploadForegroundNotification(title))
+    }
+
+    private fun createUploadForegroundNotification(title: String): Notification =
+        NotificationCompat.Builder(context, NotificationUtils.NOTIFICATION_CHANNEL_UPLOAD)
+            .setContentTitle(title)
+            .setSmallIcon(R.drawable.uploads)
+            .setOngoing(true)
+            .setSound(null)
+            .setVibrate(null)
+            .setOnlyAlertOnce(true)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setSilent(true)
+            .build()
 
     @Suppress("MagicNumber")
     fun prepareForStart(

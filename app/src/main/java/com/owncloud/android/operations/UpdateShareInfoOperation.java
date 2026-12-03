@@ -20,13 +20,12 @@ import com.owncloud.android.lib.common.utils.Log_OC;
 import com.owncloud.android.lib.resources.shares.GetShareRemoteOperation;
 import com.owncloud.android.lib.resources.shares.OCShare;
 import com.owncloud.android.lib.resources.shares.UpdateShareRemoteOperation;
-import com.owncloud.android.operations.common.SyncOperation;
 
 
 /**
  * Updates an existing private share for a given file.
  */
-public class UpdateShareInfoOperation extends SyncOperation {
+public class UpdateShareInfoOperation extends UpdateShareOperation {
 
     private OCShare share;
     private long shareId;
@@ -96,8 +95,11 @@ public class UpdateShareInfoOperation extends SyncOperation {
             return new RemoteOperationResult<>(RemoteOperationResult.ResultCode.SHARE_NOT_FOUND);
         }
 
-        // Update remote share
-        UpdateShareRemoteOperation updateOp = new UpdateShareRemoteOperation(share.getRemoteId());
+        return updateRemoteShare(client, share);
+    }
+
+    @Override
+    protected void configureUpdate(UpdateShareRemoteOperation updateOp) {
         updateOp.setExpirationDate(expirationDateInMillis);
         updateOp.setHideFileDownload(hideFileDownload);
         if (!TextUtils.isEmpty(note)) {
@@ -109,25 +111,18 @@ public class UpdateShareInfoOperation extends SyncOperation {
         updateOp.setPassword(password);
         updateOp.setLabel(label);
         updateOp.setAttributes(attributes);
+    }
 
-        var result = updateOp.execute(client);
-
-        if (result.isSuccess()) {
-            final var getShareOp = new GetShareRemoteOperation(share.getRemoteId());
-            result = getShareOp.execute(client);
-
-            //only update the share in storage if shareId is available
-            //this will be triggered by editing existing share
-            if (result.isSuccess() && shareId > 0) {
-                OCShare ocShare = (OCShare) result.getData().get(0);
-                ocShare.setPasswordProtected(!TextUtils.isEmpty(password));
-                ocShare.setRemoteId(shareRemoteId);
-                ocShare.setId(shareId);
-                getStorageManager().saveShare(ocShare);
-            }
+    @Override
+    protected void onShareUpdated(OCShare ocShare) {
+        //only update the share in storage if shareId is available
+        //this will be triggered by editing existing share
+        if (shareId > 0) {
+            ocShare.setPasswordProtected(!TextUtils.isEmpty(password));
+            ocShare.setRemoteId(shareRemoteId);
+            ocShare.setId(shareId);
+            getStorageManager().saveShare(ocShare);
         }
-
-        return result;
     }
 
     public void setExpirationDateInMillis(long expirationDateInMillis) {

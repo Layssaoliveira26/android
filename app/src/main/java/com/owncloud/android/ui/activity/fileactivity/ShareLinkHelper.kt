@@ -6,8 +6,8 @@
  */
 package com.owncloud.android.ui.activity.fileactivity
 
-import android.content.Intent
 import com.google.android.material.snackbar.Snackbar
+import com.nextcloud.client.utils.IntentUtil
 import com.nextcloud.utils.mdm.MDMConfig
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.OCFile
@@ -16,10 +16,7 @@ import com.owncloud.android.lib.common.accounts.AccountUtils
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.lib.resources.files.model.ServerFileInterface
 import com.owncloud.android.ui.activity.FileActivity
-import com.owncloud.android.ui.activity.FileDisplayActivity
-import com.owncloud.android.ui.dialog.ShareLinkToDialog
 import com.owncloud.android.utils.ClipboardUtil
-import com.owncloud.android.utils.MimeType
 
 object ShareLinkHelper {
     private const val TAG = "ShareLinkHelper"
@@ -43,15 +40,7 @@ object ShareLinkHelper {
             activity.getString(R.string.subject_shared_with_you, file.fileName)
         }
 
-        val intentToShareLink = Intent(Intent.ACTION_SEND).apply {
-            putExtra(Intent.EXTRA_TEXT, link)
-            type = MimeType.TEXT_PLAIN
-            putExtra(Intent.EXTRA_SUBJECT, subject)
-        }
-
-        ShareLinkToDialog
-            .newInstance(intentToShareLink, activity.packageName)
-            .show(activity.supportFragmentManager, FileDisplayActivity.FTAG_CHOOSER_DIALOG)
+        IntentUtil.showShareLinkDialog(activity, link, subject)
     }
 
     @Suppress("TooGenericExceptionCaught")

@@ -16,7 +16,6 @@ import androidx.core.os.bundleOf
 import androidx.core.view.isEmpty
 import androidx.core.view.isVisible
 import androidx.fragment.app.FragmentManager
-import androidx.fragment.app.setFragmentResult
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModelProvider
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -26,9 +25,12 @@ import com.nextcloud.android.common.ui.theme.utils.ColorRole
 import com.nextcloud.client.account.CurrentAccountProvider
 import com.nextcloud.client.di.Injectable
 import com.nextcloud.client.di.ViewModelFactory
+import com.nextcloud.ui.ActionBottomSheetResult
 import com.nextcloud.utils.SnackbarUtil
+import com.nextcloud.utils.extensions.showFileThumbnail
+import com.nextcloud.utils.extensions.showHeaderOrLoading
+import com.nextcloud.utils.extensions.showMultipleFilesThumbnail
 import com.nextcloud.utils.extensions.toOCFile
-import com.nextcloud.utils.thumbnail.ThumbnailArguments
 import com.owncloud.android.R
 import com.owncloud.android.databinding.FileActionsBottomSheetBinding
 import com.owncloud.android.databinding.FileActionsBottomSheetItemBinding
@@ -119,20 +121,11 @@ class TrashbinFileActionsBottomSheet :
     }
 
     private fun loadFileThumbnail(titleFile: TrashbinFile?) {
-        titleFile?.let {
-            thumbnailGenerator.setThumbnail(
-                it.toOCFile(),
-                binding.thumbnailLayout.thumbnail,
-                ThumbnailArguments.withShimmer(binding.thumbnailLayout.thumbnailShimmer)
-            )
-        }
+        titleFile?.let { binding.showFileThumbnail(it.toOCFile(), thumbnailGenerator) }
     }
 
     private fun setMultipleFilesThumbnail() {
-        context?.let {
-            val drawable = viewThemeUtils.platform.tintDrawable(it, R.drawable.file_multiple, ColorRole.PRIMARY)
-            binding.thumbnailLayout.thumbnail.setImageDrawable(drawable)
-        }
+        context?.let { binding.showMultipleFilesThumbnail(it, viewThemeUtils) }
     }
 
     override fun onDestroyView() {
@@ -145,24 +138,12 @@ class TrashbinFileActionsBottomSheet :
         lifecycleOwner: LifecycleOwner,
         listener: ResultListener
     ): TrashbinFileActionsBottomSheet {
-        fragmentManager.setFragmentResultListener(REQUEST_KEY, lifecycleOwner) { _, result ->
-            @IdRes val actionId = result.getInt(RESULT_KEY_ACTION_ID, -1)
-            if (actionId != -1) {
-                listener.onResult(actionId)
-            }
-        }
+        ActionBottomSheetResult.listen(fragmentManager, lifecycleOwner, listener::onResult)
         return this
     }
 
     private fun toggleLoadingOrContent(state: TrashbinFileActionsViewModel.UiState) {
-        if (state is TrashbinFileActionsViewModel.UiState.Loading) {
-            binding.bottomSheetLoading.isVisible = true
-            binding.bottomSheetHeader.isVisible = false
-            viewThemeUtils.platform.colorCircularProgressBar(binding.bottomSheetLoading, ColorRole.PRIMARY)
-        } else {
-            binding.bottomSheetLoading.isVisible = false
-            binding.bottomSheetHeader.isVisible = true
-        }
+        binding.showHeaderOrLoading(state is TrashbinFileActionsViewModel.UiState.Loading, viewThemeUtils)
     }
 
     private fun displayActions(actions: List<TrashbinFileAction>) {
@@ -205,16 +186,12 @@ class TrashbinFileActionsBottomSheet :
 
     private fun dispatchActionClick(id: Int?) {
         if (id != null) {
-            setFragmentResult(REQUEST_KEY, bundleOf(RESULT_KEY_ACTION_ID to id))
-            parentFragmentManager.clearFragmentResultListener(REQUEST_KEY)
+            ActionBottomSheetResult.deliver(parentFragmentManager, id)
             dismiss()
         }
     }
 
     companion object {
-        private const val REQUEST_KEY = "REQUEST_KEY_ACTION"
-        private const val RESULT_KEY_ACTION_ID = "RESULT_KEY_ACTION_ID"
-
         @JvmStatic
         fun newInstance(numberOfAllFiles: Int, files: Collection<TrashbinFile>): TrashbinFileActionsBottomSheet =
             TrashbinFileActionsBottomSheet().apply {

@@ -149,15 +149,8 @@ class AutoUploadWorker(
         }
     }
 
-    private fun createNotification(title: String): Notification = notificationManager.notificationBuilder
-        .setContentTitle(title)
-        .setSmallIcon(R.drawable.uploads)
-        .setOngoing(true)
-        .setSound(null)
-        .setVibrate(null)
-        .setOnlyAlertOnce(true)
-        .setSilent(true)
-        .build()
+    private fun createNotification(title: String): Notification =
+        notificationManager.createSilentNotification(title, R.drawable.uploads)
 
     private fun getStartNotificationTitle(): Pair<String, String>? = try {
         val localPath = syncedFolder.localPath

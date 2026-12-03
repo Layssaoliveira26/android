@@ -23,10 +23,8 @@ import com.owncloud.android.lib.resources.e2ee.CsrHelper
 import com.owncloud.android.lib.resources.users.DeletePublicKeyRemoteOperation
 import com.owncloud.android.lib.resources.users.SendCSRRemoteOperation
 import com.owncloud.android.utils.EncryptionUtils
-import java.security.KeyFactory
 import java.security.KeyPair
 import java.security.interfaces.RSAPrivateKey
-import java.security.spec.PKCS8EncodedKeySpec
 
 /**
  * Renews the end-to-end encryption certificate while preserving the existing key pair.
@@ -122,9 +120,7 @@ class E2ECertificateRenewalService(
         }
 
         return runCatching {
-            val privateKeyBytes = EncryptionUtils.decodeStringToBase64Bytes(privateKeyString)
-            val keySpec = PKCS8EncodedKeySpec(privateKeyBytes)
-            val privateKey = KeyFactory.getInstance(EncryptionUtils.RSA).generatePrivate(keySpec)
+            val privateKey = EncryptionUtils.PEMtoPrivateKey(privateKeyString)
             val publicKey = EncryptionUtils.convertPublicKeyFromString(certificate)
             KeyPair(publicKey, privateKey)
         }.getOrNull()

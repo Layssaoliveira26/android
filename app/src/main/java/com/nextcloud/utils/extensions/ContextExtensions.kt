@@ -14,17 +14,15 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.content.IntentFilter
-import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import android.provider.Settings
 import android.util.Log
 import android.widget.Toast
-import androidx.core.net.toUri
 import androidx.webkit.WebViewCompat
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.ReceiverFlag
+import com.owncloud.android.utils.PermissionUtil
 
 private const val TAG = "ContextExtensions"
 
@@ -62,10 +60,7 @@ fun Context.getActivity(): Activity? = when (this) {
 }
 
 fun Activity.openMediaPermissions(requestCode: Int) {
-    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-        data = Uri.fromParts("package", packageName, null)
-    }
-    startActivityForResult(intent, requestCode)
+    startActivityForResult(PermissionUtil.getAppDetailsSettingsIntent(this), requestCode)
 }
 
 fun Activity.openAllFilesAccessSettings(requestCode: Int) {
@@ -73,9 +68,5 @@ fun Activity.openAllFilesAccessSettings(requestCode: Int) {
         return
     }
 
-    val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
-        data = "package:$packageName".toUri()
-    }
-
-    startActivityForResult(intent, requestCode)
+    startActivityForResult(PermissionUtil.getManageAllFilesIntent(this), requestCode)
 }

@@ -21,6 +21,7 @@ import com.owncloud.android.R
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.ui.activity.FileDisplayActivity
 import com.owncloud.android.ui.dialog.ShareLinkToDialog
+import com.owncloud.android.utils.MimeType
 
 object IntentUtil {
 
@@ -78,13 +79,21 @@ object IntentUtil {
         activity.startActivity(intent)
     }
 
-    fun showShareLinkDialog(activity: FragmentActivity, link: String?) {
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            putExtra(Intent.EXTRA_TEXT, link)
-            setType("text/plain")
+    /**
+     * [Intent.ACTION_SEND] intent that shares plain [text], with an optional [subject].
+     */
+    @JvmStatic
+    @JvmOverloads
+    fun createSendTextIntent(text: CharSequence?, subject: String? = null): Intent =
+        Intent(Intent.ACTION_SEND).apply {
+            type = MimeType.TEXT_PLAIN
+            putExtra(Intent.EXTRA_TEXT, text)
+            subject?.let { putExtra(Intent.EXTRA_SUBJECT, it) }
         }
 
-        ShareLinkToDialog.newInstance(intent, activity.packageName).run {
+    @JvmOverloads
+    fun showShareLinkDialog(activity: FragmentActivity, link: String?, subject: String? = null) {
+        ShareLinkToDialog.newInstance(createSendTextIntent(link, subject), activity.packageName).run {
             show(activity.supportFragmentManager, FileDisplayActivity.FTAG_CHOOSER_DIALOG)
         }
     }

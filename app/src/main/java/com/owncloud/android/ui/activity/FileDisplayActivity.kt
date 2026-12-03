@@ -15,7 +15,6 @@
  */
 package com.owncloud.android.ui.activity
 
-import android.accounts.AuthenticatorException
 import android.annotation.SuppressLint
 import android.content.ComponentName
 import android.content.Context
@@ -73,6 +72,7 @@ import com.nextcloud.utils.SnackbarUtil
 import com.nextcloud.utils.extensions.getParcelableArgument
 import com.nextcloud.utils.extensions.getSerializableArgument
 import com.nextcloud.utils.extensions.isActive
+import com.nextcloud.utils.extensions.isAuthenticationError
 import com.nextcloud.utils.extensions.lastFragment
 import com.nextcloud.utils.extensions.navigateToAllFiles
 import com.nextcloud.utils.extensions.setVisibleIf
@@ -1676,9 +1676,6 @@ class FileDisplayActivity :
             else -> showSyncError(syncResult)
         }
     }
-
-    private fun RemoteOperationResult<*>.isAuthenticationError(): Boolean =
-        code == RemoteOperationResult.ResultCode.UNAUTHORIZED || (isException && exception is AuthenticatorException)
 
     private fun showSyncError(syncResult: RemoteOperationResult<*>) {
         when (syncResult.code) {

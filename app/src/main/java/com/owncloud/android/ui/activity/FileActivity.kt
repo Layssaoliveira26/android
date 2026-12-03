@@ -21,6 +21,7 @@ import com.nextcloud.client.network.NetworkChangeListener
 import com.nextcloud.client.player.ui.audio.AudioPlayerActivity
 import com.nextcloud.utils.EditorUtils
 import com.nextcloud.utils.extensions.getParcelableArgument
+import com.nextcloud.utils.extensions.isAuthenticationError
 import com.nextcloud.utils.extensions.logFileSize
 import com.owncloud.android.MainApp
 import com.owncloud.android.R
@@ -30,6 +31,7 @@ import com.owncloud.android.lib.common.network.CertificateCombinedException
 import com.owncloud.android.lib.common.operations.OnRemoteOperationListener
 import com.owncloud.android.lib.common.operations.RemoteOperation
 import com.owncloud.android.lib.common.operations.RemoteOperationResult
+import com.owncloud.android.lib.common.operations.RemoteOperationResult.ResultCode
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.lib.resources.shares.OCShare
 import com.owncloud.android.lib.resources.shares.ShareType
@@ -267,6 +269,17 @@ abstract class FileActivity :
         SslUntrustedCertDialog
             .newInstanceForFullSslError(result.exception as CertificateCombinedException?)
             .show(fragmentManager.beginTransaction(), DIALOG_UNTRUSTED_CERT)
+    }
+
+    /**
+     * Lets the user recover from a failed synchronization that needs new credentials or the approval of an
+     * untrusted server certificate. Other failures are ignored.
+     */
+    fun handleCredentialsOrCertificateError(result: RemoteOperationResult<*>) {
+        when {
+            result.isAuthenticationError() -> requestCredentialsUpdate()
+            result.code == ResultCode.SSL_RECOVERABLE_PEER_UNVERIFIED -> showUntrustedCertDialog(result)
+        }
     }
 
     fun updateFileFromDB() {

@@ -39,6 +39,7 @@ import com.nextcloud.client.network.ConnectivityService
 import com.nextcloud.utils.AppConstants
 import com.nextcloud.utils.EditorUtils
 import com.nextcloud.utils.SnackbarUtil.show
+import com.nextcloud.utils.extensions.hasEndToEndEncryptionKeys
 import com.nextcloud.utils.extensions.isLocalETagOutdated
 import com.nextcloud.utils.extensions.toEncryptionEvent
 import com.owncloud.android.MainApp
@@ -71,7 +72,6 @@ import com.owncloud.android.ui.dialog.SendShareDialog
 import com.owncloud.android.ui.events.FavoriteEvent
 import com.owncloud.android.ui.events.FileLockEvent
 import com.owncloud.android.ui.events.SyncEventFinished
-import com.owncloud.android.utils.EncryptionUtils
 import com.owncloud.android.utils.FileStorageUtils
 import com.owncloud.android.utils.UriUtils
 import kotlinx.coroutines.Dispatchers
@@ -939,9 +939,7 @@ class FileOperationsHelper(
 
         @JvmStatic
         fun isEndToEndEncryptionSetup(context: Context?, user: User?): Boolean {
-            val arbitraryDataProvider = ArbitraryDataProviderImpl(context)
-            return arbitraryDataProvider.getValue(user, EncryptionUtils.CERTIFICATE).isNotEmpty() &&
-                arbitraryDataProvider.getValue(user, EncryptionUtils.PRIVATE_KEY).isNotEmpty()
+            return ArbitraryDataProviderImpl(context).hasEndToEndEncryptionKeys(user)
         }
     }
 }

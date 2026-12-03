@@ -10,13 +10,11 @@ import android.app.NotificationManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
-import android.provider.Settings
 import androidx.annotation.RequiresApi
 import androidx.core.content.IntentCompat
-import androidx.core.net.toUri
 import com.owncloud.android.operations.UploadFileOperation
+import com.owncloud.android.utils.PermissionUtil
 
 class UploadFileBroadcastReceiver : BroadcastReceiver() {
     companion object {
@@ -42,8 +40,7 @@ class UploadFileBroadcastReceiver : BroadcastReceiver() {
 
     @RequiresApi(Build.VERSION_CODES.R)
     private fun redirectToAllFilesAccess(context: Context) {
-        Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
-            data = "package:${context.packageName}".toUri()
+        PermissionUtil.getManageAllFilesIntent(context).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK
         }.run {
             context.startActivity(this)
@@ -51,8 +48,7 @@ class UploadFileBroadcastReceiver : BroadcastReceiver() {
     }
 
     private fun redirectToAppInfo(context: Context) {
-        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-            data = Uri.fromParts("package", context.packageName, null)
+        PermissionUtil.getAppDetailsSettingsIntent(context).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK
         }.run {
             context.startActivity(this)

@@ -13,16 +13,15 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.annotation.IdRes
 import androidx.appcompat.content.res.AppCompatResources
-import androidx.core.os.bundleOf
 import androidx.core.view.isEmpty
 import androidx.fragment.app.FragmentManager
-import androidx.fragment.app.setFragmentResult
 import androidx.lifecycle.LifecycleOwner
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.nextcloud.android.common.ui.theme.utils.ColorRole
 import com.nextcloud.client.di.Injectable
+import com.nextcloud.ui.ActionBottomSheetResult
 import com.owncloud.android.databinding.FileActionsBottomSheetBinding
 import com.owncloud.android.databinding.FileActionsBottomSheetItemBinding
 import com.owncloud.android.utils.theme.ViewThemeUtils
@@ -72,12 +71,7 @@ class AlbumItemActionsBottomSheet :
         lifecycleOwner: LifecycleOwner,
         listener: ResultListener
     ): AlbumItemActionsBottomSheet {
-        fragmentManager.setFragmentResultListener(REQUEST_KEY, lifecycleOwner) { _, result ->
-            @IdRes val actionId = result.getInt(RESULT_KEY_ACTION_ID, -1)
-            if (actionId != -1) {
-                listener.onResult(actionId)
-            }
-        }
+        ActionBottomSheetResult.listen(fragmentManager, lifecycleOwner, listener::onResult)
         return this
     }
 
@@ -109,16 +103,12 @@ class AlbumItemActionsBottomSheet :
 
     private fun dispatchActionClick(id: Int?) {
         if (id != null) {
-            setFragmentResult(REQUEST_KEY, bundleOf(RESULT_KEY_ACTION_ID to id))
-            parentFragmentManager.clearFragmentResultListener(REQUEST_KEY)
+            ActionBottomSheetResult.deliver(parentFragmentManager, id)
             dismiss()
         }
     }
 
     companion object {
-        private const val REQUEST_KEY = "REQUEST_KEY_ACTION"
-        private const val RESULT_KEY_ACTION_ID = "RESULT_KEY_ACTION_ID"
-
         @JvmStatic
         fun newInstance(): AlbumItemActionsBottomSheet = AlbumItemActionsBottomSheet()
     }

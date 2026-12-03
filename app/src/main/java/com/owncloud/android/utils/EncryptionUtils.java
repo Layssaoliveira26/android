@@ -616,24 +616,7 @@ public final class EncryptionUtils {
         BadPaddingException, IllegalBlockSizeException,
         CertificateException {
 
-        Cipher cipher = Cipher.getInstance(RSA_CIPHER);
-
-        String trimmedCert = cert.replace("-----BEGIN CERTIFICATE-----\n", "")
-            .replace("-----END CERTIFICATE-----\n", "");
-        byte[] encodedCert = trimmedCert.getBytes(StandardCharsets.UTF_8);
-        byte[] decodedCert = org.apache.commons.codec.binary.Base64.decodeBase64(encodedCert);
-
-        CertificateFactory certFactory = CertificateFactory.getInstance("X.509");
-        InputStream in = new ByteArrayInputStream(decodedCert);
-        X509Certificate certificate = (X509Certificate) certFactory.generateCertificate(in);
-        PublicKey realPublicKey = certificate.getPublicKey();
-
-        cipher.init(Cipher.ENCRYPT_MODE, realPublicKey);
-
-        byte[] bytes = encodeStringToBase64Bytes(string);
-        byte[] cryptedBytes = cipher.doFinal(bytes);
-
-        return encodeBytesToBase64String(cryptedBytes);
+        return encryptStringAsymmetric(string, convertCertFromString(cert).getPublicKey());
     }
 
     public static String encryptStringAsymmetricV2(byte[] bytes, String cert)
@@ -642,34 +625,30 @@ public final class EncryptionUtils {
         BadPaddingException, IllegalBlockSizeException,
         CertificateException {
 
+        return encryptBytesAsymmetric(bytes, convertCertFromString(cert).getPublicKey());
+    }
+
+    public static String encryptStringAsymmetric(String string, PublicKey publicKey) throws NoSuchPaddingException,
+        NoSuchAlgorithmException, InvalidKeyException, BadPaddingException, IllegalBlockSizeException {
+        return encryptBytesAsymmetric(encodeStringToBase64Bytes(string), publicKey);
+    }
+
+    private static String encryptBytesAsymmetric(byte[] bytes, PublicKey publicKey) throws NoSuchPaddingException,
+        NoSuchAlgorithmException, InvalidKeyException, BadPaddingException, IllegalBlockSizeException {
         Cipher cipher = Cipher.getInstance(RSA_CIPHER);
-
-        String trimmedCert = cert.replace("-----BEGIN CERTIFICATE-----\n", "")
-            .replace("-----END CERTIFICATE-----\n", "");
-        byte[] encodedCert = trimmedCert.getBytes(StandardCharsets.UTF_8);
-        byte[] decodedCert = org.apache.commons.codec.binary.Base64.decodeBase64(encodedCert);
-
-        CertificateFactory certFactory = CertificateFactory.getInstance("X.509");
-        InputStream in = new ByteArrayInputStream(decodedCert);
-        X509Certificate certificate = (X509Certificate) certFactory.generateCertificate(in);
-        PublicKey realPublicKey = certificate.getPublicKey();
-
-        cipher.init(Cipher.ENCRYPT_MODE, realPublicKey);
+        cipher.init(Cipher.ENCRYPT_MODE, publicKey);
 
         byte[] cryptedBytes = cipher.doFinal(bytes);
 
         return encodeBytesToBase64String(cryptedBytes);
     }
 
-    public static String encryptStringAsymmetric(String string, PublicKey publicKey) throws NoSuchPaddingException,
+    private static byte[] decryptBytesAsymmetric(byte[] bytes, PrivateKey privateKey) throws NoSuchPaddingException,
         NoSuchAlgorithmException, InvalidKeyException, BadPaddingException, IllegalBlockSizeException {
         Cipher cipher = Cipher.getInstance(RSA_CIPHER);
-        cipher.init(Cipher.ENCRYPT_MODE, publicKey);
+        cipher.init(Cipher.DECRYPT_MODE, privateKey);
 
-        byte[] bytes = encodeStringToBase64Bytes(string);
-        byte[] cryptedBytes = cipher.doFinal(bytes);
-
-        return encodeBytesToBase64String(cryptedBytes);
+        return cipher.doFinal(bytes);
     }
 
 
@@ -687,19 +666,7 @@ public final class EncryptionUtils {
         BadPaddingException, IllegalBlockSizeException,
         InvalidKeySpecException {
 
-        Cipher cipher = Cipher.getInstance(RSA_CIPHER);
-
-        byte[] privateKeyBytes = decodeStringToBase64Bytes(privateKeyString);
-        PKCS8EncodedKeySpec keySpec = new PKCS8EncodedKeySpec(privateKeyBytes);
-        KeyFactory kf = KeyFactory.getInstance(RSA);
-        PrivateKey privateKey = kf.generatePrivate(keySpec);
-
-        cipher.init(Cipher.DECRYPT_MODE, privateKey);
-
-        byte[] bytes = decodeStringToBase64Bytes(string);
-        byte[] encodedBytes = cipher.doFinal(bytes);
-
-        return decodeBase64BytesToString(encodedBytes);
+        return decryptStringAsymmetric(string, PEMtoPrivateKey(privateKeyString));
     }
 
     public static byte[] decryptStringAsymmetricAsBytes(String string, String privateKeyString)
@@ -708,18 +675,7 @@ public final class EncryptionUtils {
         BadPaddingException, IllegalBlockSizeException,
         InvalidKeySpecException {
 
-        Cipher cipher = Cipher.getInstance(RSA_CIPHER);
-
-        byte[] privateKeyBytes = decodeStringToBase64Bytes(privateKeyString);
-        PKCS8EncodedKeySpec keySpec = new PKCS8EncodedKeySpec(privateKeyBytes);
-        KeyFactory kf = KeyFactory.getInstance(RSA);
-        PrivateKey privateKey = kf.generatePrivate(keySpec);
-
-        cipher.init(Cipher.DECRYPT_MODE, privateKey);
-
-        byte[] bytes = decodeStringToBase64Bytes(string);
-
-        return cipher.doFinal(bytes);
+        return decryptBytesAsymmetric(decodeStringToBase64Bytes(string), PEMtoPrivateKey(privateKeyString));
     }
 
     public static byte[] decryptStringAsymmetricV2(String string, String privateKeyString)
@@ -728,14 +684,7 @@ public final class EncryptionUtils {
         BadPaddingException, IllegalBlockSizeException,
         InvalidKeySpecException {
 
-        Cipher cipher = Cipher.getInstance(RSA_CIPHER);
-
-        byte[] privateKeyBytes = decodeStringToBase64Bytes(privateKeyString);
-        PKCS8EncodedKeySpec keySpec = new PKCS8EncodedKeySpec(privateKeyBytes);
-        KeyFactory kf = KeyFactory.getInstance(RSA);
-        PrivateKey privateKey = kf.generatePrivate(keySpec);
-
-        cipher.init(Cipher.DECRYPT_MODE, privateKey);
+        PrivateKey privateKey = PEMtoPrivateKey(privateKeyString);
 
         byte[] bytes;
         try {
@@ -744,7 +693,7 @@ public final class EncryptionUtils {
             bytes = encodeStringToBase64Bytes(string);
         }
 
-        return cipher.doFinal(bytes);
+        return decryptBytesAsymmetric(bytes, privateKey);
     }
 
     /**
@@ -756,11 +705,7 @@ public final class EncryptionUtils {
      * @return decrypted string
      */
     public static String decryptStringAsymmetric(String string, PrivateKey privateKey) throws NoSuchPaddingException, NoSuchAlgorithmException, InvalidKeyException, BadPaddingException, IllegalBlockSizeException {
-        Cipher cipher = Cipher.getInstance(RSA_CIPHER);
-        cipher.init(Cipher.DECRYPT_MODE, privateKey);
-
-        byte[] bytes = decodeStringToBase64Bytes(string);
-        byte[] encodedBytes = cipher.doFinal(bytes);
+        byte[] encodedBytes = decryptBytesAsymmetric(decodeStringToBase64Bytes(string), privateKey);
 
         return decodeBase64BytesToString(encodedBytes);
     }

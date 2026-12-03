@@ -15,17 +15,13 @@ import com.owncloud.android.lib.common.OwnCloudClient;
 import com.owncloud.android.lib.common.operations.RemoteOperationResult;
 import com.owncloud.android.lib.common.operations.RemoteOperationResult.ResultCode;
 import com.owncloud.android.lib.resources.files.CopyFileRemoteOperation;
-import com.owncloud.android.operations.common.SyncOperation;
 
 /**
  * Operation copying an {@link OCFile} to a different folder.
  *
  * @author David A. Velasco
  */
-public class CopyFileOperation extends SyncOperation {
-
-    private final String srcPath;
-    private String targetParentPath;
+public class CopyFileOperation extends RelocateFileOperation {
 
     /**
      * Constructor
@@ -34,57 +30,43 @@ public class CopyFileOperation extends SyncOperation {
      * @param targetParentPath Path to the folder where the file will be copied into.
      */
     public CopyFileOperation(String srcPath, String targetParentPath, FileDataStorageManager storageManager) {
-        super(storageManager);
+        super(srcPath, targetParentPath, storageManager);
+    }
 
-        this.srcPath = srcPath;
-        this.targetParentPath = targetParentPath;
-        if (!this.targetParentPath.endsWith(OCFile.PATH_SEPARATOR)) {
-            this.targetParentPath += OCFile.PATH_SEPARATOR;
-        }
+    @Override
+    protected ResultCode getIntoDescendantResultCode() {
+        return ResultCode.INVALID_COPY_INTO_DESCENDANT;
     }
 
     /**
-     * Performs the operation.
-     *
-     * @param client Client object to communicate with the remote ownCloud server.
+     * Auto renames the copy when it would replace the source, to allow copying a file into its own folder.
      */
     @Override
-    protected RemoteOperationResult run(OwnCloudClient client) {
-        /// 1. check copy validity
-        if (targetParentPath.startsWith(srcPath)) {
-            return new RemoteOperationResult(ResultCode.INVALID_COPY_INTO_DESCENDANT);
-        }
-        OCFile file = getStorageManager().getFileByPath(srcPath);
-        if (file == null) {
-            return new RemoteOperationResult(ResultCode.FILE_NOT_FOUND);
+    protected String resolveTargetPath(OwnCloudClient client, OCFile file, String targetPath) {
+        if (!targetPath.equals(srcPath)) {
+            return targetPath;
         }
 
-        /// 2. remote copy
-        String targetPath = targetParentPath + file.getFileName();
+        String renamedPath = targetPath;
         if (file.isFolder()) {
-            targetPath += OCFile.PATH_SEPARATOR;
+            renamedPath = targetParentPath + file.getFileName();
         }
-        
-        // auto rename, to allow copy
-        if (targetPath.equals(srcPath)) {
-            if (file.isFolder()) {
-                targetPath = targetParentPath + file.getFileName();
-            }
-            targetPath = UploadFileOperation.getNewAvailableRemotePath(client, targetPath, null, false);
+        renamedPath = UploadFileOperation.getNewAvailableRemotePath(client, renamedPath, null, false);
 
-            if (file.isFolder()) {
-                targetPath += OCFile.PATH_SEPARATOR;
-            }
+        if (file.isFolder()) {
+            renamedPath += OCFile.PATH_SEPARATOR;
         }
-        
-        RemoteOperationResult result = new CopyFileRemoteOperation(srcPath, targetPath, false).execute(client);
+        return renamedPath;
+    }
 
-        /// 3. local copy
-        if (result.isSuccess()) {
-            getStorageManager().copyLocalFile(file, targetPath);
-        }
-        // TODO handle ResultCode.PARTIAL_COPY_DONE in client Activity, for the moment
+    @Override
+    protected RemoteOperationResult executeRemote(OwnCloudClient client, String targetPath) {
+        return new CopyFileRemoteOperation(srcPath, targetPath, false).execute(client);
+    }
 
-        return result;
+    // TODO handle ResultCode.PARTIAL_COPY_DONE in client Activity, for the moment
+    @Override
+    protected void applyLocally(OCFile file, String targetPath) {
+        getStorageManager().copyLocalFile(file, targetPath);
     }
 }

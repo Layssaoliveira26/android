@@ -38,6 +38,8 @@ class FileUploadEventBroadcaster(private val broadcastManager: LocalBroadcastMan
         const val EXTRA_ACCOUNT_NAME = PREFIX + "EXTRA_ACCOUNT_NAME"
         const val EXTRA_OLD_REMOTE_PATH = PREFIX + "EXTRA_OLD_REMOTE_PATH"
         const val EXTRA_UPLOAD_RESULT = PREFIX + "EXTRA_UPLOAD_RESULT"
+
+        private const val UPLOAD_COMPLETED_BATCH_SIZE = 100
     }
 
     /**
@@ -110,5 +112,27 @@ class FileUploadEventBroadcaster(private val broadcastManager: LocalBroadcastMan
             setPackage(context.packageName)
         }
         broadcastManager.sendBroadcast(intent)
+    }
+
+    /**
+     * Sends [sendUploadCompleted] only for the last upload of a batch and, in large batches, for every
+     * [UPLOAD_COMPLETED_BATCH_SIZE]-th upload, so observers are not flooded with one broadcast per file.
+     *
+     * @param currentUploadIndex 1-based position of [upload] in the batch
+     */
+    fun sendBatchedUploadCompleted(
+        upload: UploadFileOperation,
+        uploadResult: RemoteOperationResult<*>,
+        context: Context,
+        currentUploadIndex: Int,
+        totalUploadSize: Int
+    ) {
+        val isLastUpload = currentUploadIndex == totalUploadSize
+        val isBatchCheckpoint = currentUploadIndex % UPLOAD_COMPLETED_BATCH_SIZE == 0 &&
+            totalUploadSize > UPLOAD_COMPLETED_BATCH_SIZE
+
+        if (isBatchCheckpoint || isLastUpload) {
+            sendUploadCompleted(upload, uploadResult, context)
+        }
     }
 }
